@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Колесо Фортуны</title>
-    <!-- Подключаем официальный скрипт Telegram WebApp -->
+    <title>Колесо Фортуны (1–10)</title>
     <script src="https://telegram.org"></script>
     <style>
         * {
@@ -14,7 +13,6 @@
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         }
         body {
-            /* Используем цвета текущей темы Telegram */
             background-color: var(--tg-theme-bg-color, #18222d);
             color: var(--tg-theme-text-color, #ffffff);
             display: flex;
@@ -36,7 +34,6 @@
             height: 300px;
             margin-bottom: 30px;
         }
-        /* Стрелка-указатель сверху */
         .pointer {
             position: absolute;
             top: -15px;
@@ -46,17 +43,17 @@
             height: 0;
             border-left: 15px solid transparent;
             border-right: 15px solid transparent;
-            border-top: 25px solid #ff4757;
+            border-top: 26px solid #ff4757;
             z-index: 10;
-            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
         }
         canvas {
             width: 100%;
             height: 100%;
             border-radius: 50%;
             box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-            /* Плавное замедление при вращении */
-            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            transition: transform 4s cubic-bezier(0.15, 0.85, 0.15, 1);
+            display: block;
         }
         button {
             background-color: var(--tg-theme-button-color, #2ea6ff);
@@ -72,18 +69,18 @@
             transition: opacity 0.2s, transform 0.1s;
         }
         button:active {
-            transform: scale(0.98);
+            transform: scale(0.97);
         }
         button:disabled {
             opacity: 0.5;
             cursor: not-allowed;
         }
         .result {
-            margin-top: 20px;
-            font-size: 18px;
-            font-weight: 500;
+            margin-top: 22px;
+            font-size: 20px;
+            font-weight: 600;
             text-align: center;
-            min-height: 27px;
+            min-height: 30px;
         }
     </style>
 </head>
@@ -93,120 +90,145 @@
 
     <div class="wheel-container">
         <div class="pointer"></div>
-        <canvas id="wheel" width="500" height="500"></canvas>
+        <canvas id="wheel" width="600" height="600"></canvas>
     </div>
 
     <button id="spin-btn">Крутить колесо</button>
     <div class="result" id="result"></div>
 
     <script>
-        // Инициализация Telegram Mini App
-        const tg = window.Telegram.WebApp;
-        tg.expand(); // Разворачиваем на весь экран
-        tg.ready();
-
-        // Настройка секторов (призы и цвета)
-        const prizes = [
-            { text: "Скидка 10%", color: "#FF6B6B" },
-            { text: "Пусто :(", color: "#4ECDC4" },
-            { text: "500 баллов", color: "#45B7D1" },
-            { text: "Подарок", color: "#FFA07A" },
-            { text: "Скидка 50%", color: "#98D8C8" },
-            { text: "Еще попытка", color: "#F7DC6F" }
-        ];
-
-        const canvas = document.getElementById('wheel');
-        const ctx = canvas.getContext('2d');
-        const spinBtn = document.getElementById('spin-btn');
-        const resultDiv = document.getElementById('result');
-
-        const numPrizes = prizes.length;
-        const arcSize = (2 * Math.PI) / numPrizes;
-        let currentRotation = 0;
-        let isSpinning = false;
-
-        // Отрисовка колеса
-        function drawWheel() {
-            const centerX = canvas.width / 2;
-            const centerY = canvas.height / 2;
-            const radius = canvas.width / 2;
-
-            for (let i = 0; i < numPrizes; i++) {
-                // Сдвигаем на -90 градусов (-Math.PI / 2), чтобы 0-й сектор начинался сверху
-                const angle = i * arcSize - Math.PI / 2;
-                
-                // Рисуем сектор
-                ctx.beginPath();
-                ctx.moveTo(centerX, centerY);
-                ctx.arc(centerX, centerY, radius, angle, angle + arcSize);
-                ctx.fillStyle = prizes[i].color;
-                ctx.fill();
-                ctx.stroke();
-
-                // Рисуем текст внутри сектора
-                ctx.save();
-                ctx.translate(centerX, centerY);
-                ctx.rotate(angle + arcSize / 2);
-                ctx.textAlign = "right";
-                ctx.fillStyle = "#ffffff";
-                ctx.font = "bold 24px sans-serif";
-                ctx.shadowColor = "rgba(0,0,0,0.5)";
-                ctx.shadowBlur = 4;
-                ctx.fillText(prizes[i].text, radius - 30, 8);
-                ctx.restore();
-            }
-        }
-
-        // Логика вращения
-        spinBtn.addEventListener('click', () => {
-            if (isSpinning) return;
-            isSpinning = true;
-            spinBtn.disabled = true;
-            resultDiv.textContent = "Крутим...";
-
-            // Легкая вибрация при нажатии
-            if (tg.HapticFeedback) {
-                tg.HapticFeedback.impactOccurred('medium');
+        document.addEventListener("DOMContentLoaded", () => {
+            // Безопасная инициализация Telegram WebApp
+            const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+            if (tg) {
+                tg.expand();
+                tg.ready();
             }
 
-            // Выбираем случайный приз (в реальном проекте лучше делать это на сервере)
-            const winningIndex = Math.floor(Math.random() * numPrizes);
-            const sliceDeg = 360 / numPrizes;
-            
-            // Вычисляем угол, чтобы нужный сектор остановился ровно под верхней стрелкой
-            const stopAngle = 360 - (winningIndex * sliceDeg + sliceDeg / 2);
-            const extraSpins = 360 * 5; // 5 полных оборотов для красоты
-            
-            // Добавляем к текущему углу, чтобы колесо всегда крутилось вперед
-            const rotationDelta = extraSpins + stopAngle - (currentRotation % 360);
-            currentRotation += rotationDelta;
+            // 10 секторов от 1 до 10
+            const sectors = [
+                { label: "1", color: "#FF6B6B" },
+                { label: "2", color: "#4ECDC4" },
+                { label: "3", color: "#45B7D1" },
+                { label: "4", color: "#FFA07A" },
+                { label: "5", color: "#98D8C8" },
+                { label: "6", color: "#F7DC6F" },
+                { label: "7", color: "#BB8FCE" },
+                { label: "8", color: "#5DADE2" },
+                { label: "9", color: "#58D68D" },
+                { label: "10", color: "#EB984E" }
+            ];
 
-            canvas.style.transform = `rotate(${currentRotation}deg)`;
+            const canvas = document.getElementById('wheel');
+            const ctx = canvas.getContext('2d');
+            const spinBtn = document.getElementById('spin-btn');
+            const resultDiv = document.getElementById('result');
 
-            // Ждем окончания анимации (4 секунды, как в CSS)
-            setTimeout(() => {
-                isSpinning = false;
-                const wonPrize = prizes[winningIndex].text;
-                resultDiv.textContent = `Вы выиграли: ${wonPrize}!`;
-                
-                // Вибрация успеха
-                if (tg.HapticFeedback) {
-                    tg.HapticFeedback.notificationOccurred('success');
+            const numSectors = sectors.length;
+            const arcSize = (2 * Math.PI) / numSectors;
+            let currentRotation = 0;
+            let isSpinning = false;
+
+            function drawWheel() {
+                const centerX = canvas.width / 2;
+                const centerY = canvas.height / 2;
+                const radius = canvas.width / 2;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                for (let i = 0; i < numSectors; i++) {
+                    // Начинаем отрисовку строго сверху (-90 градусов)
+                    const angle = i * arcSize - Math.PI / 2;
+
+                    // Рисуем сектор
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, centerY);
+                    ctx.arc(centerX, centerY, radius, angle, angle + arcSize);
+                    ctx.closePath();
+                    ctx.fillStyle = sectors[i].color;
+                    ctx.fill();
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = "#ffffff";
+                    ctx.stroke();
+
+                    // Рисуем цифру сектора
+                    ctx.save();
+                    ctx.translate(centerX, centerY);
+                    ctx.rotate(angle + arcSize / 2);
+                    ctx.textAlign = "right";
+                    ctx.textBaseline = "middle";
+                    ctx.fillStyle = "#ffffff";
+                    ctx.font = "bold 42px sans-serif";
+                    ctx.shadowColor = "rgba(0,0,0,0.5)";
+                    ctx.shadowBlur = 5;
+                    ctx.fillText(sectors[i].label, radius - 45, 0);
+                    ctx.restore();
                 }
 
-                // Показываем главную кнопку Telegram для отправки приза боту
-                tg.MainButton.setText("Забрать приз");
-                tg.MainButton.show();
-                tg.MainButton.onClick(() => {
-                    // Отправляем данные боту (работает, если приложение открыто через KeyboardButton)
-                    tg.sendData(JSON.stringify({ prize: wonPrize }));
-                    tg.close();
-                });
+                // Декоративный центр колеса
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 35, 0, 2 * Math.PI);
+                ctx.fillStyle = "#ffffff";
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = "#18222d";
+                ctx.stroke();
+            }
 
-            }, 4000);
+            spinBtn.addEventListener('click', () => {
+                if (isSpinning) return;
+                isSpinning = true;
+                spinBtn.disabled = true;
+                resultDiv.textContent = "Крутим...";
+
+                if (tg && tg.HapticFeedback) {
+                    tg.HapticFeedback.impactOccurred('medium');
+                }
+
+                // Случайный индекс сектора (от 0 до 9)
+                const winningIndex = Math.floor(Math.random() * numSectors);
+                const sliceDeg = 360 / numSectors; // 36 градусов на сектор
+
+                // Целевой угол, при котором центр выбранного сектора окажется под верхней стрелкой
+                const targetAngle = (360 - (winningIndex * sliceDeg + sliceDeg / 2)) % 360;
+                const currentMod = ((currentRotation % 360) + 360) % 360;
+
+                // Вычисляем разницу, чтобы колесо всегда крутилось только по часовой стрелке
+                let delta = targetAngle - currentMod;
+                if (delta < 0) delta += 360;
+
+                // Добавляем 6 полных оборотов (2160 градусов)
+                currentRotation += 360 * 6 + delta;
+
+                // Запускаем анимацию вращения
+                canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+                // Ждем 4 секунды до полной остановки
+                setTimeout(() => {
+                    isSpinning = false;
+                    spinBtn.disabled = false; // Разблокируем кнопку, чтобы можно было крутить снова
+
+                    const wonSector = sectors[winningIndex].label;
+                    resultDiv.textContent = `Выпал сектор: ${wonSector}`;
+
+                    if (tg && tg.HapticFeedback) {
+                        tg.HapticFeedback.notificationOccurred('success');
+                    }
+
+                    if (tg && tg.MainButton) {
+                        tg.MainButton.setText(`Забрать сектор ${wonSector}`);
+                        tg.MainButton.show();
+                        tg.MainButton.offClick(); // Очищаем старые обработчики
+                        tg.MainButton.onClick(() => {
+                            tg.sendData(JSON.stringify({ sector: wonSector }));
+                            tg.close();
+                        });
+                    }
+                }, 4000);
+            });
+
+            drawWheel();
         });
-
-        drawWheel();
     </script>
 </body>
 </html>
